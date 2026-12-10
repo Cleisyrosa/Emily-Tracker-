@@ -398,7 +398,7 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
 .child-chip{ flex:none; padding:8px 14px; min-height:40px; border-radius:999px; border:2px solid var(--surface-2); background:var(--surface); color:var(--ink-muted); font-size:var(--fs-xs); font-weight:700; cursor:pointer; white-space:nowrap; }
 .child-chip.on{ background:var(--accent-soft); border-color:var(--brand-text); color:var(--accent-ink); }
 .child-chip.add{ border-style:dashed; color:var(--brand-text); border-color:var(--brand-text); background:transparent; }
-</style>
+\n/* Emily redesign: food at a glance while retaining every existing tracker section and storage key. */\n.stat .ic.food,.qa-tile .ic.food{background:var(--feed-soft);color:var(--feed);}\n.meal-stat .meal-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;}\n.qa-grid.home-actions{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;}\n.qa-grid.home-actions .qa-tile{min-height:76px;padding:8px 2px;gap:4px;}\n.qa-grid.home-actions .qa-tile .lbl{font-size:var(--fs-xs);line-height:1.15;}\n@media(max-width:380px){.qa-grid.home-actions .qa-tile .lbl{font-size:11px;}}\n</style>
 </head>
 <body>
 <div class="phone">
@@ -2127,7 +2127,8 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
     // Alinhado com o separador Sono e o Resumo (overlapMinutes, F6/F9): só conta, de cada sessão, os minutos que
     // caem mesmo dentro de hoje — uma sessão que atravessa a meia-noite já não soma a duração inteira a "hoje".
     const sleepMinsToday=S.sono.filter(l=>l.inicio<t1 && l.fim>t0).reduce((s,l)=>s+overlapMinutes(l.inicio,l.fim,t0,t1),0);
-    const peso = latestMeasure('peso') ? latestMeasure('peso').valor : null;
+    const lastMeal=(S.crianca.alimentacao&&S.crianca.alimentacao.refeicoes||[]).slice().sort((x,y)=>(y.ts||0)-(x.ts||0))[0]||null;
+    const mealDescription=lastMeal?[lastMeal.alimentos||lastMeal.formatoLabel||lastMeal.tipo||tr('refeição'),lastMeal.quantidade!=null?String(fmtNum(lastMeal.quantidade,1))+' '+(lastMeal.unidade||''):null].filter(Boolean).join(' · '):tr('sem registos');
 
     let html='';
     const notice = S.settings.demoCleanupNotice;
@@ -2146,17 +2147,18 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
     const flag = (st, txt) => st ? `<span class="stat-flag">${txt}</span>` : '';
     const cls = st => 'stat' + (st==='warn' ? ' stat-warn' : st==='action' ? ' stat-action' : '');
     html += `<div class="grid2 home-status">
-      <div class="${cls(feedGap)}"><div class="ic feed">${ICONS.bottle}</div><div class="lbl">${tr('Última refeição')}</div><div class="val">${feed?agoStr(feed.ts):'—'}</div><div class="sub">${feed?feedLabel(feed):tr('sem registos')}</div>${(S.mamadas.length||feedGap)?`<div class="stat-foot">${S.mamadas.length?`<span class="sub stat-today">${lx(`${feedsToday} hoje`,`${feedsToday} aujourd'hui`,`${feedsToday} today`)}</span>`:''}${flag(feedGap, lx('A observar','À surveiller','Keep an eye'))}</div>`:''}</div>
+      <div class="${cls(feedGap)}"><div class="ic feed">${ICONS.bottle}</div><div class="lbl">${lx('Última mamada','Dernière tétée','Last milk feed')}</div><div class="val">${feed?agoStr(feed.ts):'—'}</div><div class="sub">${feed?feedLabel(feed):tr('sem registos')}</div>${(S.mamadas.length||feedGap)?`<div class="stat-foot">${S.mamadas.length?`<span class="sub stat-today">${lx(`${feedsToday} hoje`,`${feedsToday} aujourd'hui`,`${feedsToday} today`)}</span>`:''}${flag(feedGap, lx('A observar','À surveiller','Keep an eye'))}</div>`:''}</div>
       <div class="${cls(wetStatus)}"><div class="ic diaper">${ICONS.drop}</div><div class="lbl">${tr('Última fralda')}</div><div class="val">${diaper?agoStr(diaper.ts):'—'}</div><div class="sub">${diaper?diaperLabel(diaper):tr('sem registos')}</div>${(S.fraldas.length||wetStatus)?`<div class="stat-foot">${S.fraldas.length?`<span class="sub stat-today">${lx(`${xixiToday} xixi · ${cocoToday} cocó hoje`,`${xixiToday} pipi · ${cocoToday} caca aujourd'hui`,`${xixiToday} wet · ${cocoToday} dirty today`)}</span>`:''}${flag(wetStatus, lx('A observar','À surveiller','Keep an eye'))}</div>`:''}</div>
       <div class="stat"><div class="ic sleepc">${ICONS.moon}</div><div class="lbl">${isSleeping?tr('A dormir há'):tr('Sono hoje')}</div><div class="val">${isSleeping? durStr((Date.now()-S.running.sleepStart)/60000) : durStr(sleepMinsToday)}</div><div class="sub">${isSleeping?tr('em curso'):(lastSleep?(tr('último:')+' '+agoStr(lastSleep.fim)):tr('sem registos'))}</div></div>
-      <div class="stat stat-link" role="button" tabindex="0" data-go="evolucao"><div class="ic growth">${ICONS.chart}</div><div class="lbl">${tr('Peso atual')}</div><div class="val">${peso?fmtNum(peso,3)+' kg':'—'}</div><div class="sub">${tr('ver em Evolução')}</div></div>
+      <div class="stat stat-link meal-stat" role="button" tabindex="0" data-go="alimentacao"><div class="ic food"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 8 0 0 1-16 0Z"/><path d="M3 13h18M12 5v4m0-4 3-2"/></svg></div><div class="lbl">${lx('Última refeição','Dernier repas','Last meal')}</div><div class="val">${lastMeal?agoStr(lastMeal.ts):'—'}</div><div class="sub meal-description">${mealDescription}</div></div>
     </div>
 
     <div class="card"><div class="section-label">${tr('Ações rápidas')}</div>
-      <div class="qa-grid">
+      <div class="qa-grid home-actions">
         <button type="button" class="qa-tile" data-quick="mamadas"><div class="ic feed">${ICONS.bottle}</div><span class="lbl" lang="${(S.settings&&S.settings.lang)||'pt'}">${tr('Mamada')}</span></button>
         <button type="button" class="qa-tile" data-quick="fraldas"><div class="ic diaper">${ICONS.drop}</div><span class="lbl" lang="${(S.settings&&S.settings.lang)||'pt'}">${tr('Fralda')}</span></button>
         <button type="button" class="qa-tile${isSleeping?' running':''}" data-quick="sono"><div class="ic sleepc">${ICONS.moon}</div><span class="lbl" lang="${(S.settings&&S.settings.lang)||'pt'}">${isSleeping?tr('Terminar'):tr('Sono')}</span></button>
+        <button type="button" class="qa-tile" data-quick="alimentacao"><div class="ic food"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 8 0 0 1-16 0Z"/><path d="M3 13h18M12 5v4m0-4 3-2"/></svg></div><span class="lbl" lang="${(S.settings&&S.settings.lang)||'pt'}">${tr('Alimentação')}</span></button>
         <button type="button" class="qa-tile" data-quick="med"><div class="ic med">${ICONS.pill}</div><span class="lbl" lang="${(S.settings&&S.settings.lang)||'pt'}">${tr('Medicação')}</span></button>
       </div>
     </div>

@@ -3987,8 +3987,7 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
     const refused=meals.filter(m=>/recus|refus/i.test(String(m.aceitacao||''))).length;
     const tried=meals.filter(m=>/provou|goût|tried/i.test(String(m.aceitacao||''))).length;
     const foods=[]; const seen=new Set();
-    meals.forEach(m=>String(m.alimentos||'').split(/[,+;·
-]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const key=x.toLocaleLowerCase();if(!seen.has(key)){seen.add(key);foods.push(x);}}));
+    meals.forEach(m=>String(m.alimentos||'').split(/[,+;·\n]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const key=x.toLocaleLowerCase();if(!seen.has(key)){seen.add(key);foods.push(x);}}));
     const info=[
       `${meals.length} ${lx(meals.length===1?'refeição registada':'refeições registadas',meals.length===1?'repas noté':'repas notés',meals.length===1?'meal logged':'meals logged')}`,
       `${accepted} ${lx('aceites bem','bien acceptés','accepted well')}`,
@@ -4009,8 +4008,7 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
     else info.push(lx('Sem novas introduções registadas neste período.','Aucune nouvelle introduction notée sur cette période.','No new foods introduced in this period.'));
     info.push(lx('Resumo baseado nos registos da família; a identificação dos grupos é aproximada e não revela alimentos omitidos nas notas. Não calcula nutrientes, adequação nutricional nem quantidades necessárias.','Résumé basé sur les notes familiales ; le repérage des groupes est approximatif et ne révèle pas les aliments oubliés dans les notes. Ne calcule ni nutriments, ni adéquation nutritionnelle, ni quantités nécessaires.','Summary based on family logs; group detection is approximate and does not show foods omitted from notes. It does not calculate nutrients, nutritional adequacy, or required amounts.'));
     const html=`<div class="sum-block"><div class="sum-title">${ICONS.bottle}<span>${lx('Alimentação complementar','Alimentation complémentaire','Complementary feeding')}</span></div>${info.map(x=>`<div class="sum-line">${safeText(x)}</div>`).join('')}</div>`;
-    return {html,text:info.join('
-')};
+    return {html,text:info.join('\n')};
   }
   function summaryHtml(days, weekOffset){
     const {cur, sections} = summarySections(days, weekOffset), feeding=feedingSummary(days,weekOffset);
@@ -4021,25 +4019,9 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
   function summaryPlainText(days, weekOffset){
     const {cur, sections} = summarySections(days, weekOffset), feeding=feedingSummary(days,weekOffset);
     const strip = h => h.replace(/<[^>]+>/g,'').replace(/ | /g,' ').replace(/−/g,'-');
-    if(!sections.length) return strip(periodLabel(cur))+'
-
-'+lx('Sem registos neste período.','Aucun enregistrement sur cette période.','No records in this period.')+'
-
-'+lx('ALIMENTAÇÃO COMPLEMENTAR','ALIMENTATION COMPLÉMENTAIRE','COMPLEMENTARY FEEDING')+'
-'+feeding.text;
-    return strip(periodLabel(cur))+'
-'+lx('Médias calculadas só sobre os dias com registos.','Moyennes calculées uniquement sur les jours avec enregistrements.','Averages use only days with records.')+'
-
-'+
-      sections.map(sec=>strip(sec.title).toUpperCase()+'
-'+sec.lines.map(l=>'  '+strip(l)).join('
-')+(sec.cmp?'
-  '+strip(sec.cmp):'')).join('
-
-')+'
-
-'+lx('ALIMENTAÇÃO COMPLEMENTAR','ALIMENTATION COMPLÉMENTAIRE','COMPLEMENTARY FEEDING')+'
-'+feeding.text;
+    if(!sections.length) return strip(periodLabel(cur))+'\n\n'+lx('Sem registos neste período.','Aucun enregistrement sur cette période.','No records in this period.')+'\n\n'+lx('ALIMENTAÇÃO COMPLEMENTAR','ALIMENTATION COMPLÉMENTAIRE','COMPLEMENTARY FEEDING')+'\n'+feeding.text;
+    return strip(periodLabel(cur))+'\n'+lx('Médias calculadas só sobre os dias com registos.','Moyennes calculées uniquement sur les jours avec enregistrements.','Averages use only days with records.')+'\n\n'+
+      sections.map(sec=>strip(sec.title).toUpperCase()+'\n'+sec.lines.map(l=>'  '+strip(l)).join('\n')+(sec.cmp?'\n  '+strip(sec.cmp):'')).join('\n\n')+'\n\n'+lx('ALIMENTAÇÃO COMPLEMENTAR','ALIMENTATION COMPLÉMENTAIRE','COMPLEMENTARY FEEDING')+'\n'+feeding.text;
   }
   // Resumo inteligente: frases calculadas localmente a partir dos próprios dados (sem IA/API paga).
   function smartInsights(){
@@ -4175,9 +4157,7 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
       doc.setFontSize(10); doc.text(new Date().toLocaleDateString(lang==='en'?'en-GB':lang==='fr'?'fr-FR':'pt-PT'), 14, 25);
       const childLbl = lang==='fr'?'Enfant':lang==='en'?'Child':'Criança';
       const monthsLbl = lang==='fr'?'mois':lang==='en'?'months':'meses';
-      const lines = doc.splitTextToSize(`${childLbl}: ${S.crianca.nome} (${months} ${monthsLbl})
-
-`+summaryPlainText(days, weekOffset), 180);
+      const lines = doc.splitTextToSize(`${childLbl}: ${S.crianca.nome} (${months} ${monthsLbl})\n\n`+summaryPlainText(days, weekOffset), 180);
       doc.text(lines, 14, 36);
       const blob = doc.output('blob');
       const result = await triggerDownload(`emily-tracker-resumo-${label.toLowerCase()}.pdf`, blob);
@@ -4246,32 +4226,16 @@ nav.tabbar{ position:relative; flex:none; display:flex; background:var(--surface
       const doc=new jsPDF();
       doc.setFontSize(16); doc.text(L.title+' — '+(c.nome||lx('Sem nome','Sans nom','No name')), 14, 18);
       doc.setFontSize(11);
-      const text = `${L.age}: ${c.dataNascimento?ageInfo(c.dataNascimento).label:'—'}
-${L.blood}: ${c.tipoSanguineo} (Rh ${c.fatorRh})
-${L.doc}: ${c.documentoId||'—'}  ${L.health}: ${c.sistemaSaude||'—'}
-${L.addr}: ${c.moradaAtual||'—'}
-
-`+
-        `${L.allerg}: ${c.alergiasMed.map(a=>a.nome+' -> '+a.alternativa).join('; ')||L.none}
-`+
-        `${L.intol}: ${c.intolerancias.map(a=>a.nome).join('; ')||L.none}
-`+
-        `${L.chronic}: ${(c.condicoesCronicas||[]).map(a=>a.nome).join('; ')||L.none}
-`+
-        `${L.disab}: ${(c.deficiencias||[]).map(a=>a.nome).join('; ')||L.none}
-`+
-        `${L.meds}: ${c.medicacoes.map(m=>m.nome+' '+m.dose).join('; ')}
-
-`+
-        `${L.pedi}: ${c.pediatra.nome} — ${c.pediatra.telefone}
-`+
-        `${L.mae}: ${c.mae.nome} — ${c.mae.telefone}
-${L.pai}: ${c.pai.nome} — ${c.pai.telefone}
-`+
-        `${L.emerg}: ${c.contactoEmergencia.nome||'—'} — ${c.contactoEmergencia.telefone||'—'}
-`+
-        `${L.hosp}: ${c.hospitalReferencia.nome||'—'} — ${c.hospitalReferencia.telefone||'—'}
-`+
+      const text = `${L.age}: ${c.dataNascimento?ageInfo(c.dataNascimento).label:'—'}\n${L.blood}: ${c.tipoSanguineo} (Rh ${c.fatorRh})\n${L.doc}: ${c.documentoId||'—'}  ${L.health}: ${c.sistemaSaude||'—'}\n${L.addr}: ${c.moradaAtual||'—'}\n\n`+
+        `${L.allerg}: ${c.alergiasMed.map(a=>a.nome+' -> '+a.alternativa).join('; ')||L.none}\n`+
+        `${L.intol}: ${c.intolerancias.map(a=>a.nome).join('; ')||L.none}\n`+
+        `${L.chronic}: ${(c.condicoesCronicas||[]).map(a=>a.nome).join('; ')||L.none}\n`+
+        `${L.disab}: ${(c.deficiencias||[]).map(a=>a.nome).join('; ')||L.none}\n`+
+        `${L.meds}: ${c.medicacoes.map(m=>m.nome+' '+m.dose).join('; ')}\n\n`+
+        `${L.pedi}: ${c.pediatra.nome} — ${c.pediatra.telefone}\n`+
+        `${L.mae}: ${c.mae.nome} — ${c.mae.telefone}\n${L.pai}: ${c.pai.nome} — ${c.pai.telefone}\n`+
+        `${L.emerg}: ${c.contactoEmergencia.nome||'—'} — ${c.contactoEmergencia.telefone||'—'}\n`+
+        `${L.hosp}: ${c.hospitalReferencia.nome||'—'} — ${c.hospitalReferencia.telefone||'—'}\n`+
         `${L.sos112}: 112`;
       doc.text(doc.splitTextToSize(text,180), 14, 30);
       const blob = doc.output('blob');
